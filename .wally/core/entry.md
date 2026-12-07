@@ -1,11 +1,35 @@
-# SOP 任务路由
+# SOP 任务路由与范围判断
 
-先读取 `.wally/core/scope.md` 判断当前请求是否属于开发工作。咨询、只读分析、非开发对话和轻量纯文档操作直接处理，不因当前分支已有/缺少任务就自动启动或推进 SOP。以下路由只在开发请求或用户明确要求开始/继续 SOP 时执行。
+<!-- wally:sop-scope:start -->
+## 先判断是否属于开发任务
 
-先用当前分支匹配 `plans/*/00-overview.md` 的 Meta；只检索分支字段用于发现，定位后不加载其他任务内容。
+- **必须走 SOP**：实现功能、修复缺陷、重构、性能优化，以及改变程序行为的接口、配置、脚本、Agent 规则/Skill 修改（含配套方案与文档）。
+- **直接处理（不建 SOP）**：问题咨询、原理解释、只读分析/独立审阅、状态查询、纯文档措辞整理，以及暂存/提交已有改动（仍须遵守既有任务的门禁与授权）。
+- 是否走 SOP 取决于工作性质，不取决于问句形式或改动行数；咨询转为开发修改时再进入 SOP。
+<!-- wally:sop-scope:end -->
 
-- 无 SOP 版本的历史任务：先读取 `.wally/compat/v1/CODEBUDDY.md`（不存在则使用快照 AGENTS.md/CLAUDE.md）。旧 review/commit/docs、模板与 Clarify 指引均从 compat/v1 读取，旧路径引用映射到快照；工具执行仍在实际仓库。不得混用新版全局规则。快照缺失则说明阻塞，不自动迁移。
-- 有版本的任务：读取其 SOP 规则路径下的 workflow.md，再读取本任务 `profile.md`、`_rules/` 和当前阶段。Implement 遵守本任务 `_rules/rules/` 快照，不回读之后变更的 `.wally/rules/`。按阶段加载同版本 gates.md、interaction.md 及项目扩展。项目配置引用 `./` 的文件相对任务目录解析。不得使用当前 project.md 或其他版本的模板替换任务快照。绑定文件缺失应报错，不回退最新版。
-- 无任务：读取 `.wally/profiles/project.md`。开始本次 SOP 前，先询问用户是否新切一条任务分支，并等待答复。不要因当前已在非默认分支上就直接绑定。用户选定分支（新建并切换，或明确留在当前非 main/master/HEAD 分支）后，再执行 `python3 .wally/scripts/create_task.py YYYY-MM-DD_title --branch <选定分支>`。脚本不切分支、不执行测试、不提交。本次请求已写明任务分支时按该选择执行。
+## 任务路由（仅开发任务执行）
 
-现有项目指令、编码约束与用户授权边界继续生效；入口中被识别并替换的旧 SOP 章节仅对旧任务从 compat/v1 加载。其他项目自定义流程如与本任务契约冲突需明确解决，不能猜测覆盖。
+以仓库根目录运行 `python3 .wally/scripts/sop_context.py` 的结果为准，按实际 Git 分支匹配 `.wally/plans/*/00-overview.md`：
+
+1. **已绑定任务**：按脚本输出加载任务 `00-overview.md`、全局 `.wally/core/workflow.md`（启动/恢复读一次）、`.wally/project.md` 及当前阶段目录 `.wally/stages/0N-<stage>/`。
+2. **无绑定任务**：不中断反问分支名。若当前在 `main`/`master`/`HEAD`，按项目约定（默认 `feat/<short-slug>` 或 `fix/<short-slug>`）保留未提交改动并自动 `git checkout -b <新分支>`；若已在非默认开发分支则直接沿用。分支就绪后运行 `python3 .wally/scripts/create_task.py YYYY-MM-DD_title --branch <任务分支>` 创建任务并立即进入 `01 Clarify`。若 `.wally/plans/design.md` 已存在，初始化自动承接 `01 Clarify` 并直接进入 `02 Plan`（最终在 `06 Commit` 提交前删除）。
+3. **异常**：缺文件或多任务匹配同一分支时先解决再继续。
+
+## 加载原则（全局一次 + 步骤自包含）
+
+- **启动 / 恢复上下文**：读取一次 `.wally/core/`（`entry.md` + `workflow.md`）。
+- **进入第 N 步**：只加载该步对应目录 `.wally/stages/0N-<stage>/` 下的 `README.md`、非空 `standard.md`（空占位跳过）、用户追加的 `*.md` 与 `skills/` 索引，不再跨阶段串读其他步骤规则。
+- 仓库既有编码约束与用户授权边界继续生效。
+
+## 六阶段闭环
+
+- 01 Clarify: 澄清需求与验收条件，记录当前阶段和下一步。
+- 02 Plan: 制定方案与实施计划，写明设计依据。
+- 03 Implement: 编码实现，并在验证后做知识回写。
+- 04 Build: 构建产物并准备部署。
+- 05 IT: 做集成测试与验收验证，再进入评审。
+- 06 Commit: 审查证据后提交，并报告当前阶段与下一步。
+- 知识回写: 把已验证结论更新到 `.wally/docs/INDEX.md`，完成知识沉淀。
+- 阶段裁剪: 仅当 Build 或 IT 的 command 与 guide 都为空且 readiness 不是 pending 时才允许跳过；跳过原因必须写入 Review，不得把跳过当成通过。
+- 上下文恢复: 压缩上下文、切分支或委派后，重新读取 `.wally/core/entry.md` 按当前阶段续接。
