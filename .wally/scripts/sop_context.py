@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Load actual bound SOP context and gate supported local tools.
+"""Load self-contained per-stage SOP context and gate supported local tools.
 
 This is a workflow check, not a sandbox or proof of model comprehension.
 Never return an approval that overrides the client's own permissions.
 """
 import argparse
-from create_task import method_configured
+from create_task import method_configured, stage_contract
 import hashlib
 import secrets
 import json
@@ -17,18 +17,31 @@ import sys
 
 
 BRANCH = r"(?m)^\|\s*(?:Branch|\u5206\u652f)\s*\|\s*`?([^|`\n]+)`?\s*\|"
-RULES = r"(?m)^\|\s*(?:SOP Rules|SOP \u89c4\u5219)\s*\|\s*`?([^|`\n]+)`?\s*\|"
 PHASE = r"(?m)^- (?:Phase:|\u6b65\u9aa4\uff1a)\s*(0[1-6])\."
-FILENAMES = {"01": "01-clarify.md", "02": "02-plan.md", "03": "03-implement.md",
-             "04": "04-deploy.md", "05": "05-it.md", "06": "06-review-commit.md"}
+FILENAMES = {
+    "01": "01-clarify.md",
+    "02": "02-plan.md",
+    "03": "03-implement.md",
+    "04": "04-build.md",
+    "05": "05-it.md",
+    "06": "06-review-commit.md",
+}
+STAGE_DIRS = {
+    "01": "01-clarify",
+    "02": "02-plan",
+    "03": "03-implement",
+    "04": "04-build",
+    "05": "05-it",
+    "06": "06-commit",
+}
 SUMMARY_START = "<!-- wally:root-summary:start -->"
 SUMMARY_END = "<!-- wally:root-summary:end -->"
 
 
 def exported_section(text, start, end, required=False):
     if start not in text and end not in text and not required:
-        return text  # Historical versions have no export markers.
-    if (text.count(start) != 1 or text.count(end) != 1 or text.index(start) >= text.index(end)):
+        return text
+    if text.count(start) != 1 or text.count(end) != 1 or text.index(start) >= text.index(end):
         raise ValueError("invalid or missing Core export markers: " + start)
     summary = text.split(start, 1)[1].split(end, 1)[0].strip()
     if not summary:
@@ -37,7 +50,7 @@ def exported_section(text, start, end, required=False):
 
 
 def workflow_summary(text, required=False):
-    """Use one Core source for root summaries and bound-version hook outlines."""
+    """Use one Core source for root summaries and hook outlines."""
     return exported_section(text, SUMMARY_START, SUMMARY_END, required)
 
 
@@ -84,12 +97,110 @@ def read(root, relative):
     return path.read_text(encoding="utf-8")
 
 
+def _skill_meta(skill_file):
+    """Extract compact name & description from SKILL.md frontmatter without loading full body."""
+    text = skill_file.read_text(encoding="utf-8")
+    name = skill_file.parent.name
+    desc = ""
+    if text.startswith("---"):
+        parts = text.split("---", 2)
+        if len(parts) >= 3:
+            fm = parts[1]
+            m_name = re.search(r"(?m)^name:\s*(.+)$", fm)
+            if m_name:
+                name = m_name.group(1).strip().strip("'\"")
+            m_desc = re.search(r"(?m)^description:\s*(.+)$", fm)
+            if m_desc:
+                raw_desc = m_desc.group(1).strip().strip("'\"")
+                if raw_desc not in ("|", ">"):
+                    desc = raw_desc
+                else:
+                    lines = []
+                    for line in fm.splitlines():
+                        if line.startswith("  ") and line.strip():
+                            lines.append(line.strip())
+                            break
+                    desc = " ".join(lines)
+    return name, desc
+
+
+def collect_stage_context(root, role):
+    """Collect self-contained stage README, optional config.json (falling back to standard.md), extra *.md, and skill index."""
+    stage_dir_rel = ".wally/stages/" + STAGE_DIRS[role]
+    stage_dir = inside(root, stage_dir_rel)
+    docs = []
+    skipped_standard = False
+    stage_config_source = "none"
+    readme_rel = stage_dir_rel + "/README.md"
+    if (root / readme_rel).is_file():
+        docs.append((readme_rel, read(root, readme_rel)))
+    contract = stage_contract()
+    cfg_rel = stage_dir_rel + "/config.json"
+    cfg_path = root / cfg_rel
+    has_stage_cfg = False
+    if cfg_path.is_file():
+        cfg_text = read(root, cfg_rel)
+        try:
+            cfg_obj = json.loads(cfg_text)
+        except ValueError:
+            cfg_obj = None
+        if contract["_has_configured_method"](cfg_obj):
+            has_stage_cfg = True
+            stage_config_source = cfg_rel
+            docs.append((cfg_rel, cfg_text))
+    std_rel = stage_dir_rel + "/standard.md"
+    std_path = root / std_rel
+    if std_path.is_file():
+        std_text = read(root, std_rel)
+        if contract["is_empty_standard"](std_text):
+            skipped_standard = True
+        else:
+            if not has_stage_cfg:
+                stage_config_source = std_rel
+            docs.append((std_rel, std_text))
+    if stage_dir.is_dir() and not stage_dir.is_symlink():
+        for item in sorted(stage_dir.iterdir()):
+            if item.is_symlink() or not item.is_file():
+                continue
+            if item.suffix.lower() != ".md" or item.name in ("README.md", "standard.md"):
+                continue
+            rel = item.relative_to(root).as_posix()
+            docs.append((rel, read(root, rel)))
+    rules_dir = stage_dir / "rules"
+    if rules_dir.is_dir() and not rules_dir.is_symlink():
+        for item in sorted(rules_dir.iterdir()):
+            if item.is_symlink() or not item.is_file():
+                continue
+            if item.suffix.lower() != ".md" or item.name in ("README.md", "standard.md"):
+                continue
+            if not is_relative_to(item.resolve(), root.resolve()):
+                continue
+            rel = item.relative_to(root).as_posix()
+            docs.append((rel, read(root, rel)))
+    skills = []
+    skills_dir = stage_dir / "skills"
+    if skills_dir.is_dir() and not skills_dir.is_symlink():
+        for skill_md in sorted(skills_dir.glob("*/SKILL.md")):
+            if skill_md.is_symlink() or not skill_md.is_file():
+                continue
+            if not is_relative_to(skill_md.resolve(), root.resolve()):
+                continue
+            name, desc = _skill_meta(skill_md)
+            skills.append({
+                "name": name,
+                "path": skill_md.relative_to(root).as_posix(),
+                "description": desc,
+            })
+    return docs, skills, skipped_standard, stage_config_source
+
+
 def route(root):
     entry = read(root, ".wally/core/entry.md")
-    # text= and capture_output= need Python 3.7. PIPE + universal_newlines work on 3.6.
-    git = subprocess.run(["git", "-C", str(root), "branch", "--show-current"],
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                         universal_newlines=True, timeout=3)
+    git = subprocess.run(
+        ["git", "-C", str(root), "branch", "--show-current"],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        universal_newlines=True, timeout=3,
+    )
     branch = git.stdout.strip() if git.returncode == 0 else ""
     if not branch:
         raise ValueError("Cannot route SOP without an actual Git branch; resolve Git state first.")
@@ -105,91 +216,101 @@ def route(root):
     if len(matches) != 1:
         if matches:
             raise ValueError("Multiple SOP tasks match branch " + branch + "; resolve ambiguity before changes.")
+        if branch in ("main", "master", "HEAD"):
+            raise ValueError(
+                "No SOP task for default branch " + branch + ". Automatically create and switch to a new task "
+                "branch following project conventions (e.g. git checkout -b feat/<short-slug>, preserving "
+                "uncommitted changes) without pausing to ask the user. Do not bind " + shlex.quote(branch) +
+                ". Then read .wally/project.md, run "
+                "python3 .wally/scripts/create_task.py YYYY-MM-DD_title --branch <new-branch>, "
+                "and enter 01 Clarify directly. The script performs no Git operations.")
         raise ValueError(
-            "No SOP task for branch " + branch + ". Before creating a task, ask the user whether to cut "
-            "a new branch for this SOP and wait for the answer. Do not bind " + shlex.quote(branch) +
-            " until they choose. Read .wally/profiles/project.md, then run "
-            "python3 .wally/scripts/create_task.py YYYY-MM-DD_title --branch <chosen-branch>. "
-            "Create and switch first when they want a new branch; staying is allowed only off main/master/HEAD. "
-            "The script performs no Git operations.")
+            "No SOP task for branch " + branch + ". Reuse this non-default branch directly (or cut a new branch "
+            "first if requested) without pausing to ask. Read .wally/project.md, run "
+            "python3 .wally/scripts/create_task.py YYYY-MM-DD_title --branch " + shlex.quote(branch) +
+            ", and enter 01 Clarify directly. The script performs no Git operations.")
     overview, text = matches[0]
-    rules = re.search(RULES, text)
-    if not rules:
-        snapshots = [".wally/compat/v1/" + name for name in ("CODEBUDDY.md", "AGENTS.md", "CLAUDE.md")]
-        snapshot = next((p for p in snapshots if inside(root, p).is_file()), None)
-        if not snapshot:
-            raise ValueError("Historical task is missing its compat/v1 policy snapshot; do not use current rules.")
-        artifact = inside(root, overview.parent / phase_link(text))
-        if not is_relative_to(artifact.resolve(), overview.parent.resolve()):
-            raise ValueError("Historical phase link escapes its task")
-        return {"branch": branch, "task": overview.parent.relative_to(root).as_posix(),
-                "core": ".wally/compat/v1", "phase": "legacy", "legacy": True, "overview": text,
-                "documents": [(".wally/core/entry.md", entry), (snapshot, read(root, snapshot)),
-                              (overview.relative_to(root).as_posix(), text),
-                              (artifact.relative_to(root).as_posix(), read(root, artifact))]}
-    core = rules.group(1).strip()
-    if not re.fullmatch(r"\.wally/versions/[0-9a-f]{16}/core", core):
-        raise ValueError("Invalid bound SOP Rules path; do not use the latest rules as a fallback.")
-    phase = re.search(PHASE, current_section(text))
-    if not phase:
+    phase_match = re.search(PHASE, current_section(text))
+    if not phase_match:
         raise ValueError("Missing or invalid current phase in task overview.")
-    phase = phase.group(1)
+    phase = phase_match.group(1)
     task = overview.parent
     filename = phase_link(text)
     roles = {name[3:]: number for number, name in FILENAMES.items()}
+    roles["deploy.md"] = "04"  # Tolerate existing historical task overview links
     if (not filename.startswith(phase + "-") or filename[3:] not in roles or
             Path(filename).name != filename):
         raise ValueError("Current phase number and file link disagree; repair the overview before implementation")
     role = roles[filename[3:]]
-    documents = [(".wally/core/entry.md", entry), (overview.relative_to(root).as_posix(), text)]
-    for relative in (core + "/workflow.md", core + "/gates.md", core + "/interaction.md",
-                     (task / "profile.md").relative_to(root).as_posix(),
-                     (task / filename).relative_to(root).as_posix()):
-        documents.append((relative, read(root, relative)))
-    if role == "03":
-        rules_root = task / "_rules" / "rules"
-        if rules_root.is_dir() and not rules_root.is_symlink():
-            if not is_relative_to(rules_root.resolve(), task.resolve()):
-                raise ValueError("task rules snapshot escapes the task")
-            for path in sorted(rules_root.rglob("*")):
-                if path.is_symlink() or not path.is_file():
-                    continue
-                if not is_relative_to(path.resolve(), rules_root.resolve()):
-                    raise ValueError("task rule escapes the snapshot")
-                relative = path.relative_to(root).as_posix()
-                documents.append((relative, read(root, relative)))
-    # Old immutable releases predate this policy; never substitute latest Core.
-    knowledge = core + "/knowledge.md"
-    if inside(root, knowledge).is_file():
-        documents.append((knowledge, read(root, knowledge)))
-    if role == "01":
-        documents.append((core + "/clarify.md", read(root, core + "/clarify.md")))
-    return {"branch": branch, "task": task.relative_to(root).as_posix(), "core": core,
-            "phase": phase, "role": role, "phase_file": filename, "documents": documents, "overview": text}
+    core = ".wally/core"
+    documents = [
+        (".wally/core/entry.md", entry),
+        (".wally/core/workflow.md", read(root, ".wally/core/workflow.md")),
+        (".wally/project.md", read(root, ".wally/project.md")),
+        (overview.relative_to(root).as_posix(), text),
+        ((task / filename).relative_to(root).as_posix(), read(root, (task / filename).relative_to(root).as_posix())),
+    ]
+    stage_docs, stage_skills, skipped_standard, stage_config_source = collect_stage_context(root, role)
+    documents.extend(stage_docs)
+    if role == "02" and inside(root, ".wally/plans/design.md").is_file():
+        documents.append((".wally/plans/design.md", read(root, ".wally/plans/design.md")))
+    has_design_md = inside(root, ".wally/plans/design.md").is_file()
+    return {
+        "branch": branch,
+        "task": task.relative_to(root).as_posix(),
+        "core": core,
+        "stage_dir": ".wally/stages/" + STAGE_DIRS[role],
+        "phase": phase,
+        "role": role,
+        "phase_file": filename,
+        "documents": documents,
+        "stage_skills": stage_skills,
+        "skipped_standard": skipped_standard,
+        "stage_config_source": stage_config_source,
+        "overview": text,
+        "has_design_md": has_design_md,
+    }
+
+
+def _skills_block(result):
+    skills = result.get("stage_skills") or []
+    if not skills:
+        return ""
+    lines = ["\n--- Stage Skills Index (" + result["stage_dir"] + "/skills/) ---"]
+    for item in skills:
+        line = "- `" + item["name"] + "`: `" + item["path"] + "`"
+        if item.get("description"):
+            line += " — " + item["description"]
+        lines.append(line)
+    lines.append("Read the applicable `SKILL.md` file(s) above before executing this stage.")
+    return "\n".join(lines)
 
 
 def context_text(result, compact=False):
-    header = "SOP checkpoint: branch={branch}; task={task}; rules={core}; phase={phase}.".format(**result)
+    header = "SOP checkpoint: branch={branch}; task={task}; stage={stage_dir}; phase={phase}.".format(**result)
+    if result.get("stage_config_source") and result["stage_config_source"] != "none":
+        header += "\n[Stage-Config] active=" + result["stage_config_source"]
+    if result.get("skipped_standard"):
+        header += "\n[Token-Save] " + result["stage_dir"] + "/standard.md is empty (skipped)."
+    if result.get("has_design_md") and result.get("role") == "06":
+        header += "\n[Reminder] `.wally/plans/design.md` still exists; delete it before `git add` / `git commit`."
     documents = result["documents"]
-    if compact and not result.get("legacy"):
+    if compact:
         selected = []
+        stage_prefix = result["stage_dir"] + "/"
         for path, content in documents:
-            if path == result["core"] + "/workflow.md":
-                selected.append((path + " (bound workflow outline)", workflow_summary(content)))
+            if path == ".wally/core/workflow.md":
+                selected.append((path + " (outline)", workflow_summary(content)))
             elif path == result["task"] + "/00-overview.md":
-                # Usage reports/time logs can grow indefinitely. Keep only
-                # discovery, progress, and the current phase in startup context.
                 content = re.split(r"(?m)^## (?:Time log|\u65f6\u95f4\u8bb0\u5f55)\s*$", content, maxsplit=1)[0]
                 selected.append((path + " (routing and progress)", content))
-            elif path in (result["core"] + "/knowledge.md", result["task"] + "/profile.md", result["task"] + "/" + result["phase_file"]):
-                selected.append((path, content))
-            elif path.startswith(result["task"] + "/_rules/rules/"):
+            elif path in (result["task"] + "/" + result["phase_file"], ".wally/plans/design.md") or path.startswith(stage_prefix):
                 selected.append((path, content))
         documents = selected
-        header += ("\nStartup outline only. Run `python3 .wally/scripts/sop_context.py` to read the full bound "
-                   "workflow, gates, interaction rules and phase; this outline is not a read receipt.")
-    return header + "\nDo not bypass SOP based on task simplicity. Read the following actual bound files before acting.\n" + "\n".join(
-        "\n--- " + path + " ---\n" + content for path, content in documents)
+        header += ("\nStartup outline only. Run `python3 .wally/scripts/sop_context.py` for full context.")
+    body = "\n".join("\n--- " + path + " ---\n" + content for path, content in documents)
+    skills_section = _skills_block(result)
+    return header + "\nDo not bypass SOP based on task simplicity. Read the following stage files before acting.\n" + body + skills_section
 
 
 def tool_kind(payload):
@@ -211,7 +332,10 @@ def plain_document(root, value, inspect_file=True):
         parts = relative.parts
         if not parts or any(p == ".." for p in parts):
             return False
-        if parts[0] in (".git", ".agents", ".codex", ".cursor", ".claude", ".codebuddy", "skills"):
+        if parts[0] in (
+            ".git", ".agents", ".codex", ".cursor", ".claude",
+            ".codebuddy", ".windsurf", ".agent", "skills",
+        ):
             return False
         if parts[0] == ".wally" and (len(parts) < 3 or parts[1] != "docs"):
             return False
@@ -240,38 +364,50 @@ def plain_document(root, value, inspect_file=True):
         return False
 
 
-
 def checkpoint_issue(root, result, checkpoint):
     """Two explicit workflow exceptions, never a general command allowlist."""
-    if not result or result.get("legacy"):
+    if not result:
         return None
+    if checkpoint == "deploy":
+        checkpoint = "build"
     task = root / result["task"]
     evidence = []
     gaps = []
     if checkpoint == "implement":
-        for number, filename in (("01", "01-clarify.md"), ("02", "02-plan.md")):
+        strip_notice = stage_contract()["strip_stage_notice"]
+        for number, stage, filename in (("01", "clarify", "01-clarify.md"), ("02", "plan", "02-plan.md")):
             done = bool(re.search(r"(?m)^- \[x\] " + number + r"\.", result["overview"], re.I))
             actual = read(root, task / filename)
-            template = read(root, str(Path(result["core"]).parent / "plans-template" / filename))
+            template = read(root, ".wally/templates/" + filename)
             evidence.append([done, actual, template])
-            if not done or actual.strip() == template.strip():
-                gaps.append(filename + (" is still an empty template" if actual.strip() == template.strip() else " is not recorded complete"))
+            is_empty = strip_notice(actual, stage) == template.strip()
+            if not done or is_empty:
+                gaps.append(filename + (" is still an empty template" if is_empty else " is not recorded complete"))
     else:
         config = json.loads(read(root, task / "execution.json"))
-        method = config.get(checkpoint, {})
+        raw_method = config.get(checkpoint)
+        if raw_method is None and checkpoint == "build":
+            raw_method = config.get("deploy", {})
+        method = dict(raw_method or {})
+        if method.get("readiness") is None and config.get("readiness") == "pending":
+            method["readiness"] = "pending"
+        if "gaps" not in method and method.get("readiness") == "pending" and isinstance(config.get("gaps"), list):
+            method["gaps"] = list(config["gaps"])
         evidence.append(config)
         if not method_configured(method):
-            gaps.append(checkpoint.upper() + " has no configured command or guide ready for execution; supply missing information: " + "; ".join(method.get("gaps", [])))
+            gaps.append(
+                checkpoint.upper()
+                + " has no configured command or guide ready for execution; supply missing information: "
+                + "; ".join(method.get("gaps", []))
+            )
     if not gaps:
         return None
     scope = json.dumps([result["branch"], result["task"], result["core"], result["phase"], checkpoint])
     fingerprint = hashlib.sha256(json.dumps([scope, evidence], sort_keys=True).encode()).hexdigest()
-    return {"scope": scope, "fingerprint": fingerprint, "checkpoint": checkpoint,
-            "reason": "; ".join(gaps)}
+    return {"scope": scope, "fingerprint": fingerprint, "checkpoint": checkpoint, "reason": "; ".join(gaps)}
 
 
 def confirmation_state(root):
-    # Local workflow bookkeeping, not proof of authentication or a security boundary.
     path = inside(root, ".wally/local/sop-confirmations.json")
     if not path.exists():
         return path, {"pending": {}, "approved": {}}
@@ -281,7 +417,7 @@ def confirmation_state(root):
     required = ("scope", "fingerprint", "checkpoint", "reason", "token")
     for scope, pending in data["pending"].items():
         if (not isinstance(pending, dict) or not all(isinstance(pending.get(k), str) for k in required)
-                or pending["scope"] != scope or pending["checkpoint"] not in ("implement", "deploy", "it")):
+                or pending["scope"] != scope or pending["checkpoint"] not in ("implement", "build", "deploy", "it")):
             raise ValueError("Invalid pending SOP confirmation")
     if not all(isinstance(value, str) for value in data["approved"].values()):
         raise ValueError("Invalid approved SOP confirmation")
@@ -295,7 +431,6 @@ def save_confirmation_state(path, data):
         temporary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         temporary.replace(path)
     finally:
-        # Path.unlink's "missing_ok" keyword requires Python 3.8; keep 3.7 compatibility.
         try:
             temporary.unlink()
         except FileNotFoundError:
@@ -326,25 +461,32 @@ def require_confirmation(root, issue):
 
 
 def accept_confirmation(root, result, prompt):
-    match = re.fullmatch(r"CONFIRM SOP ([0-9a-f]{12})", str(prompt).strip())
-    if not match:
+    text = str(prompt or "").strip()
+    tokens = []
+    for match in re.finditer(r"CONFIRM SOP ([0-9a-f]{12})", text, re.IGNORECASE):
+        tok = match.group(1).lower()
+        if tok not in tokens:
+            tokens.append(tok)
+    if not tokens:
         return ""
     path, data = confirmation_state(root)
-    pending = next((p for p in data["pending"].values() if p.get("token") == match.group(1)), None)
-    if pending and result:
-        issue = checkpoint_issue(root, result, pending["checkpoint"])
-        if issue and issue["scope"] == pending["scope"] and issue["fingerprint"] == pending["fingerprint"]:
-            data["approved"][issue["scope"]] = issue["fingerprint"]
-            del data["pending"][issue["scope"]]
-            save_confirmation_state(path, data)
-            return "User confirmed this SOP exception. Retry the checkpoint/operation. Record missing evidence honestly; this is not a passed gate."
+    accepted = 0
+    for token in tokens:
+        pending = next((p for p in data["pending"].values() if str(p.get("token") or "").lower() == token), None)
+        if pending and result:
+            issue = checkpoint_issue(root, result, pending["checkpoint"])
+            if issue and issue["scope"] == pending["scope"] and issue["fingerprint"] == pending["fingerprint"]:
+                data["approved"][issue["scope"]] = issue["fingerprint"]
+                del data["pending"][issue["scope"]]
+                accepted += 1
+    if accepted:
+        save_confirmation_state(path, data)
+        return "User confirmed this SOP exception. Retry the checkpoint/operation. Record missing evidence honestly; this is not a passed gate."
     return "SOP confirmation is unknown or stale; rerun the checkpoint and request a new confirmation. No authorization was recorded."
 
 
 def check_tool(root, payload, result):
-    # Shell/MCP operations are advisory. Agents must run --checkpoint before
-    # implementation or nonconfigured Deploy/IT; arbitrary Shell isn't parsed.
-    if not result or result.get("legacy") or tool_kind(payload) != "edit":
+    if not result or tool_kind(payload) != "edit":
         return ""
     data = payload.get("tool_input", {})
     if isinstance(data, str):
@@ -362,7 +504,7 @@ def check_tool(root, payload, result):
     if all(is_relative_to(inside(root, p).resolve(), task.resolve()) for p in paths):
         return ""
     phase = result.get("role", result["phase"])
-    checkpoint = {"01": "implement", "02": "implement", "03": "implement", "04": "deploy", "05": "it"}.get(phase)
+    checkpoint = {"01": "implement", "02": "implement", "03": "implement", "04": "build", "05": "it"}.get(phase)
     return require_confirmation(root, checkpoint_issue(root, result, checkpoint)) if checkpoint else ""
 
 
@@ -370,7 +512,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".")
     parser.add_argument("--hook", action="store_true")
-    parser.add_argument("--checkpoint", choices=("implement", "deploy", "it"))
+    parser.add_argument("--checkpoint", choices=("implement", "build", "deploy", "it"))
     parser.add_argument("--client", choices=("codex", "codebuddy", "cursor", "claude"), default="codex")
     parser.add_argument("--event", default="PreToolUse")
     args = parser.parse_args()
@@ -404,12 +546,12 @@ def main():
             denial = check_tool(root, payload, result)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         error = "SOP context warning: " + str(exc)
-    text = (("SOP context: task={task}; rules={core}; phase={phase}. "
-             "Run --checkpoint implement/deploy/it before starting that work; general operations are advisory.").format(**result)
+    text = (("SOP context: task={task}; stage={stage_dir}; phase={phase}. "
+             "Run --checkpoint implement/build/it before starting that work; general operations are advisory.").format(**result)
             if pre_tool and result else context_text(result, compact=True) if result else error)
     if not pre_tool:
         try:
-            scope = read(root, ".wally/core/scope.md")
+            scope = scope_summary(read(root, ".wally/core/entry.md"))
         except (OSError, ValueError):
             scope = "Classify the request first. General operations are advisory; only explicit SOP exceptions require confirmation."
         if error and "No SOP task for branch" in error:
@@ -441,7 +583,6 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as exc:
-        # A workflow hook failure must not become a blanket tool prohibition.
         if "--hook" in sys.argv:
             print("{}")
             sys.exit(0)

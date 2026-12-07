@@ -1,6 +1,13 @@
 {
   "schema": 1,
-  "deploy": {
+  "it": {
+    "command": "make test",
+    "guide": ".wally/docs/integration_test/integration_test.md",
+    "success_criteria": "CI 门禁 make test（.github/workflows/ci.yml、release.yml；前置 make install / uv sync --extra dev，CI 另装 chromium-browser）须通过：Makefile 中 uv run pytest --cov=octop_browser --cov-report=term-missing（pyproject.toml testpaths=tests）退出码 0、无 failed/error；tests/integration/ 用真实 headless Chrome + CDP、data:/本地临时页面，无需外部凭证与环境地址；Chrome/Chromium 缺失时按 tests/integration/conftest.py 的 find_chrome() 整组 skip、不计失败；以 pytest 逐用例汇总为准，退出码不替代业务断言",
+    "readiness": "ready",
+    "gaps": []
+  },
+  "build": {
     "command": "",
     "guide": ".wally/docs/devops/test-env-deploy.md",
     "verify": "",
@@ -12,12 +19,5 @@
       "无凭证获取方式：仅发版链路有 PYPI_TOKEN（Makefile，交互式提示输入）与 secrets.PYPI_API_TOKEN（release.yml 生产 PyPI，environment: pypi），未见测试环境凭证来源或获取路径",
       "无生效/验收判据（verify）与回滚命令（rollback）：仓库未定义部署后就绪检查、缺陷基线保留、回滚触发条件及清理/释放步骤"
     ]
-  },
-  "it": {
-    "command": "make test",
-    "guide": ".wally/docs/integration_test/integration_test.md",
-    "success_criteria": "CI 门禁 make test（.github/workflows/ci.yml、release.yml；前置 make install / uv sync --extra dev，CI 另装 chromium-browser）须通过：Makefile 中 uv run pytest --cov=octop_browser --cov-report=term-missing（pyproject.toml testpaths=tests）退出码 0、无 failed/error；tests/integration/ 用真实 headless Chrome + CDP、data:/本地临时页面，无需外部凭证与环境地址；Chrome/Chromium 缺失时按 tests/integration/conftest.py 的 find_chrome() 整组 skip、不计失败；以 pytest 逐用例汇总为准，退出码不替代业务断言",
-    "readiness": "ready",
-    "gaps": []
   }
 }
