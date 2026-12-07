@@ -1,0 +1,991 @@
+{
+  "generator": "wally-codewiki",
+  "language": "zh-CN",
+  "workspaceMode": "single-repo",
+  "generatedAt": "2026-12-07T08:05:13Z",
+  "commitHash": "c186e80a4f6360876b6d2b35c67c7676f704694b",
+  "branch": "feat/simplify-longest-functions",
+  "mode": "full",
+  "pageCount": 39,
+  "skippedHumanPages": [],
+  "driftWarnings": [],
+  "pageOrder": [
+    "INDEX.md",
+    "overview/glossary.md",
+    "overview/system-architecture.md",
+    "overview/business-architecture.md",
+    "overview/callchain-panorama.md",
+    "architecture/index.md",
+    "architecture/module-dep-matrix.md",
+    "architecture/api-service.md",
+    "architecture/ui-and-cli.md",
+    "architecture/core-engine.md",
+    "architecture/record-engine.md",
+    "architecture/async-job-worker.md",
+    "architecture/data-and-adapter.md",
+    "integrations/index.md",
+    "integrations/topology-and-mapping.md",
+    "integrations/downstream/chromium-cdp.md",
+    "integrations/downstream/record-daemon.md",
+    "integrations/downstream/playwright-installer.md",
+    "integrations/downstream/system-package-managers.md",
+    "business/index.md",
+    "business/browser-action-flow.md",
+    "business/record-capture-flow.md",
+    "business/semantic-steps-flow.md",
+    "business/replay-flow.md",
+    "business/chromium-install-flow.md",
+    "business/domain-models/index.md",
+    "business/domain-models/recording-artifacts.md",
+    "business/domain-models/tool-result-and-settings.md",
+    "contracts/api-reference.md",
+    "contracts/api/mcp-tools.md",
+    "contracts/api/cli-commands.md",
+    "contracts/api/python-api.md",
+    "contracts/error-codes.md",
+    "contracts/configuration.md",
+    "operations/dev-and-test.md",
+    "operations/deployment-and-runtime.md",
+    "operations/runbook-and-observability.md",
+    "operations/pitfalls-and-adr.md",
+    "operations/boundary.md"
+  ],
+  "fileToDocs": {
+    ".githooks/pre-commit": [
+      "operations/dev-and-test.md"
+    ],
+    ".github/workflows/ci.yml": [
+      "operations/dev-and-test.md"
+    ],
+    ".github/workflows/release.yml": [
+      "operations/deployment-and-runtime.md"
+    ],
+    "Makefile": [
+      "operations/dev-and-test.md",
+      "operations/deployment-and-runtime.md"
+    ],
+    "pyproject.toml": [
+      "overview/system-architecture.md",
+      "operations/dev-and-test.md",
+      "operations/deployment-and-runtime.md",
+      "operations/pitfalls-and-adr.md"
+    ],
+    "scripts/record_replay_smoke.py": [
+      "architecture/ui-and-cli.md"
+    ],
+    "src/octop_browser/__init__.py": [
+      "architecture/index.md",
+      "contracts/api-reference.md",
+      "contracts/api/python-api.md"
+    ],
+    "src/octop_browser/actions/capture.py": [
+      "integrations/downstream/chromium-cdp.md"
+    ],
+    "src/octop_browser/actions/interact.py": [
+      "architecture/core-engine.md",
+      "integrations/downstream/chromium-cdp.md",
+      "contracts/error-codes.md"
+    ],
+    "src/octop_browser/actions/js_eval.py": [
+      "architecture/index.md"
+    ],
+    "src/octop_browser/actions/navigate.py": [
+      "architecture/index.md",
+      "business/browser-action-flow.md"
+    ],
+    "src/octop_browser/cdp/client.py": [
+      "architecture/index.md",
+      "architecture/core-engine.md",
+      "integrations/index.md",
+      "integrations/downstream/chromium-cdp.md",
+      "contracts/error-codes.md",
+      "operations/pitfalls-and-adr.md"
+    ],
+    "src/octop_browser/cdp/launch_prep.py": [
+      "architecture/data-and-adapter.md",
+      "integrations/downstream/system-package-managers.md",
+      "business/chromium-install-flow.md",
+      "contracts/configuration.md"
+    ],
+    "src/octop_browser/cdp/launcher.py": [
+      "overview/system-architecture.md",
+      "architecture/module-dep-matrix.md",
+      "architecture/core-engine.md",
+      "integrations/downstream/chromium-cdp.md",
+      "integrations/downstream/playwright-installer.md",
+      "contracts/configuration.md",
+      "operations/deployment-and-runtime.md",
+      "operations/runbook-and-observability.md",
+      "operations/pitfalls-and-adr.md"
+    ],
+    "src/octop_browser/cli.py": [
+      "overview/system-architecture.md",
+      "architecture/ui-and-cli.md",
+      "integrations/topology-and-mapping.md",
+      "integrations/downstream/record-daemon.md",
+      "business/record-capture-flow.md",
+      "business/replay-flow.md",
+      "contracts/api-reference.md",
+      "contracts/api/cli-commands.md"
+    ],
+    "src/octop_browser/dom/builder.py": [
+      "overview/glossary.md",
+      "architecture/core-engine.md"
+    ],
+    "src/octop_browser/dom/refs.py": [
+      "architecture/index.md"
+    ],
+    "src/octop_browser/hooks.py": [
+      "architecture/index.md",
+      "business/browser-action-flow.md",
+      "business/domain-models/tool-result-and-settings.md"
+    ],
+    "src/octop_browser/idle.py": [
+      "architecture/module-dep-matrix.md",
+      "architecture/async-job-worker.md"
+    ],
+    "src/octop_browser/install.py": [
+      "overview/business-architecture.md",
+      "overview/callchain-panorama.md",
+      "architecture/module-dep-matrix.md",
+      "architecture/ui-and-cli.md",
+      "architecture/async-job-worker.md",
+      "integrations/index.md",
+      "integrations/downstream/playwright-installer.md",
+      "integrations/downstream/system-package-managers.md",
+      "business/index.md",
+      "business/chromium-install-flow.md",
+      "contracts/configuration.md",
+      "operations/runbook-and-observability.md"
+    ],
+    "src/octop_browser/linux_deps.py": [
+      "architecture/data-and-adapter.md",
+      "integrations/downstream/system-package-managers.md",
+      "business/chromium-install-flow.md"
+    ],
+    "src/octop_browser/mcp_server.py": [
+      "overview/system-architecture.md",
+      "architecture/api-service.md",
+      "integrations/topology-and-mapping.md",
+      "integrations/downstream/record-daemon.md",
+      "contracts/api-reference.md",
+      "contracts/api/mcp-tools.md",
+      "contracts/error-codes.md",
+      "contracts/configuration.md"
+    ],
+    "src/octop_browser/mode.py": [
+      "overview/glossary.md",
+      "architecture/index.md",
+      "business/browser-action-flow.md",
+      "contracts/configuration.md"
+    ],
+    "src/octop_browser/models.py": [
+      "overview/glossary.md",
+      "architecture/api-service.md",
+      "business/domain-models/index.md",
+      "business/domain-models/tool-result-and-settings.md",
+      "contracts/api/python-api.md"
+    ],
+    "src/octop_browser/playwright_download.py": [
+      "architecture/data-and-adapter.md",
+      "integrations/downstream/playwright-installer.md",
+      "business/chromium-install-flow.md",
+      "contracts/configuration.md"
+    ],
+    "src/octop_browser/profile.py": [
+      "overview/glossary.md",
+      "architecture/data-and-adapter.md",
+      "business/domain-models/index.md",
+      "business/domain-models/tool-result-and-settings.md",
+      "operations/pitfalls-and-adr.md"
+    ],
+    "src/octop_browser/record/daemon.py": [
+      "architecture/async-job-worker.md",
+      "integrations/index.md",
+      "integrations/topology-and-mapping.md",
+      "integrations/downstream/record-daemon.md",
+      "business/record-capture-flow.md",
+      "contracts/api/mcp-tools.md",
+      "contracts/error-codes.md",
+      "operations/runbook-and-observability.md"
+    ],
+    "src/octop_browser/record/matcher.py": [
+      "architecture/index.md",
+      "architecture/record-engine.md",
+      "business/replay-flow.md"
+    ],
+    "src/octop_browser/record/models.py": [
+      "overview/glossary.md",
+      "business/domain-models/index.md",
+      "business/domain-models/recording-artifacts.md"
+    ],
+    "src/octop_browser/record/privacy.py": [
+      "architecture/index.md",
+      "business/record-capture-flow.md"
+    ],
+    "src/octop_browser/record/recorder.py": [
+      "overview/business-architecture.md",
+      "overview/callchain-panorama.md",
+      "architecture/module-dep-matrix.md",
+      "architecture/record-engine.md",
+      "business/index.md",
+      "business/record-capture-flow.md",
+      "operations/pitfalls-and-adr.md"
+    ],
+    "src/octop_browser/record/replay.py": [
+      "overview/business-architecture.md",
+      "overview/callchain-panorama.md",
+      "architecture/module-dep-matrix.md",
+      "architecture/record-engine.md",
+      "business/index.md",
+      "business/replay-flow.md",
+      "contracts/error-codes.md",
+      "operations/runbook-and-observability.md"
+    ],
+    "src/octop_browser/record/semantic.py": [
+      "architecture/record-engine.md",
+      "business/semantic-steps-flow.md",
+      "business/domain-models/recording-artifacts.md"
+    ],
+    "src/octop_browser/record/settings.py": [
+      "business/domain-models/tool-result-and-settings.md",
+      "contracts/configuration.md",
+      "operations/deployment-and-runtime.md"
+    ],
+    "src/octop_browser/record/skill_generator.py": [
+      "architecture/record-engine.md",
+      "business/semantic-steps-flow.md"
+    ],
+    "src/octop_browser/record/store.py": [
+      "architecture/data-and-adapter.md",
+      "business/record-capture-flow.md",
+      "business/semantic-steps-flow.md",
+      "business/replay-flow.md",
+      "business/domain-models/recording-artifacts.md",
+      "operations/runbook-and-observability.md",
+      "operations/pitfalls-and-adr.md"
+    ],
+    "src/octop_browser/record/url_filter.py": [
+      "architecture/index.md",
+      "business/semantic-steps-flow.md"
+    ],
+    "src/octop_browser/session.py": [
+      "overview/system-architecture.md",
+      "overview/business-architecture.md",
+      "overview/callchain-panorama.md",
+      "architecture/module-dep-matrix.md",
+      "architecture/core-engine.md",
+      "integrations/topology-and-mapping.md",
+      "business/index.md",
+      "business/browser-action-flow.md",
+      "contracts/api/python-api.md",
+      "operations/runbook-and-observability.md"
+    ],
+    "src/octop_browser/settings.py": [
+      "overview/glossary.md",
+      "integrations/index.md",
+      "business/domain-models/index.md",
+      "business/domain-models/tool-result-and-settings.md",
+      "contracts/configuration.md",
+      "operations/deployment-and-runtime.md",
+      "operations/pitfalls-and-adr.md"
+    ],
+    "src/octop_browser/tool_interface.py": [
+      "overview/system-architecture.md",
+      "overview/business-architecture.md",
+      "overview/callchain-panorama.md",
+      "architecture/module-dep-matrix.md",
+      "architecture/api-service.md",
+      "integrations/index.md",
+      "integrations/topology-and-mapping.md",
+      "business/browser-action-flow.md",
+      "contracts/api-reference.md",
+      "contracts/api/mcp-tools.md",
+      "contracts/api/cli-commands.md",
+      "contracts/api/python-api.md",
+      "contracts/error-codes.md"
+    ],
+    "tests/integration/conftest.py": [
+      "operations/dev-and-test.md"
+    ],
+    "tests/unit/conftest.py": [
+      "operations/dev-and-test.md"
+    ]
+  },
+  "repoDeps": [],
+  "moduleTree": [
+    {
+      "page": "overview/glossary.md",
+      "sourcePaths": [
+        "src/octop_browser/models.py",
+        "src/octop_browser/settings.py",
+        "src/octop_browser/profile.py",
+        "src/octop_browser/dom/builder.py",
+        "src/octop_browser/record/models.py",
+        "src/octop_browser/mode.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/system-architecture.md"
+      ],
+      "usedBy": [
+        "business/domain-models/index.md",
+        "contracts/api-reference.md"
+      ]
+    },
+    {
+      "page": "overview/system-architecture.md",
+      "sourcePaths": [
+        "pyproject.toml",
+        "src/octop_browser/cli.py",
+        "src/octop_browser/mcp_server.py",
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/session.py",
+        "src/octop_browser/cdp/launcher.py"
+      ],
+      "dependsOn": [
+        "INDEX.md"
+      ],
+      "usedBy": [
+        "architecture/index.md",
+        "integrations/index.md"
+      ]
+    },
+    {
+      "page": "overview/business-architecture.md",
+      "sourcePaths": [
+        "src/octop_browser/session.py",
+        "src/octop_browser/record/recorder.py",
+        "src/octop_browser/record/replay.py",
+        "src/octop_browser/install.py",
+        "src/octop_browser/tool_interface.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/glossary.md"
+      ],
+      "usedBy": [
+        "business/index.md",
+        "business/domain-models/index.md"
+      ]
+    },
+    {
+      "page": "overview/callchain-panorama.md",
+      "sourcePaths": [
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/session.py",
+        "src/octop_browser/record/recorder.py",
+        "src/octop_browser/record/replay.py",
+        "src/octop_browser/install.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/system-architecture.md"
+      ],
+      "usedBy": [
+        "integrations/topology-and-mapping.md",
+        "contracts/error-codes.md"
+      ]
+    },
+    {
+      "page": "architecture/index.md",
+      "sourcePaths": [
+        "src/octop_browser/__init__.py",
+        "src/octop_browser/actions/navigate.py",
+        "src/octop_browser/actions/js_eval.py",
+        "src/octop_browser/cdp/client.py",
+        "src/octop_browser/dom/refs.py",
+        "src/octop_browser/record/privacy.py",
+        "src/octop_browser/record/matcher.py",
+        "src/octop_browser/record/url_filter.py",
+        "src/octop_browser/hooks.py",
+        "src/octop_browser/mode.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/system-architecture.md"
+      ],
+      "usedBy": [
+        "architecture/module-dep-matrix.md"
+      ]
+    },
+    {
+      "page": "architecture/module-dep-matrix.md",
+      "sourcePaths": [
+        "src/octop_browser/session.py",
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/record/replay.py",
+        "src/octop_browser/record/recorder.py",
+        "src/octop_browser/cdp/launcher.py",
+        "src/octop_browser/install.py",
+        "src/octop_browser/idle.py"
+      ],
+      "dependsOn": [
+        "architecture/index.md"
+      ],
+      "usedBy": [
+        "operations/pitfalls-and-adr.md"
+      ]
+    },
+    {
+      "page": "architecture/api-service.md",
+      "sourcePaths": [
+        "src/octop_browser/mcp_server.py",
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/models.py"
+      ],
+      "dependsOn": [
+        "contracts/api-reference.md",
+        "contracts/api/mcp-tools.md"
+      ],
+      "usedBy": [
+        "architecture/core-engine.md",
+        "integrations/topology-and-mapping.md"
+      ]
+    },
+    {
+      "page": "architecture/ui-and-cli.md",
+      "sourcePaths": [
+        "src/octop_browser/cli.py",
+        "src/octop_browser/install.py",
+        "scripts/record_replay_smoke.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "contracts/api/cli-commands.md"
+      ],
+      "usedBy": [
+        "architecture/api-service.md",
+        "architecture/record-engine.md"
+      ]
+    },
+    {
+      "page": "architecture/core-engine.md",
+      "sourcePaths": [
+        "src/octop_browser/session.py",
+        "src/octop_browser/cdp/client.py",
+        "src/octop_browser/cdp/launcher.py",
+        "src/octop_browser/actions/interact.py",
+        "src/octop_browser/dom/builder.py"
+      ],
+      "dependsOn": [
+        "architecture/api-service.md",
+        "contracts/api/python-api.md"
+      ],
+      "usedBy": [
+        "integrations/downstream/chromium-cdp.md",
+        "operations/pitfalls-and-adr.md"
+      ]
+    },
+    {
+      "page": "architecture/record-engine.md",
+      "sourcePaths": [
+        "src/octop_browser/record/recorder.py",
+        "src/octop_browser/record/semantic.py",
+        "src/octop_browser/record/replay.py",
+        "src/octop_browser/record/matcher.py",
+        "src/octop_browser/record/skill_generator.py"
+      ],
+      "dependsOn": [
+        "architecture/async-job-worker.md",
+        "business/semantic-steps-flow.md"
+      ],
+      "usedBy": [
+        "business/domain-models/recording-artifacts.md",
+        "integrations/index.md"
+      ]
+    },
+    {
+      "page": "architecture/async-job-worker.md",
+      "sourcePaths": [
+        "src/octop_browser/record/daemon.py",
+        "src/octop_browser/idle.py",
+        "src/octop_browser/install.py"
+      ],
+      "dependsOn": [
+        "architecture/ui-and-cli.md",
+        "contracts/configuration.md"
+      ],
+      "usedBy": [
+        "integrations/downstream/record-daemon.md",
+        "business/record-capture-flow.md"
+      ]
+    },
+    {
+      "page": "architecture/data-and-adapter.md",
+      "sourcePaths": [
+        "src/octop_browser/profile.py",
+        "src/octop_browser/record/store.py",
+        "src/octop_browser/cdp/launch_prep.py",
+        "src/octop_browser/linux_deps.py",
+        "src/octop_browser/playwright_download.py"
+      ],
+      "dependsOn": [
+        "architecture/core-engine.md",
+        "architecture/record-engine.md"
+      ],
+      "usedBy": [
+        "integrations/downstream/chromium-cdp.md",
+        "integrations/downstream/system-package-managers.md"
+      ]
+    },
+    {
+      "page": "integrations/index.md",
+      "sourcePaths": [
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/cdp/client.py",
+        "src/octop_browser/record/daemon.py",
+        "src/octop_browser/install.py",
+        "src/octop_browser/settings.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/system-architecture.md"
+      ],
+      "usedBy": [
+        "integrations/topology-and-mapping.md"
+      ]
+    },
+    {
+      "page": "integrations/topology-and-mapping.md",
+      "sourcePaths": [
+        "src/octop_browser/cli.py",
+        "src/octop_browser/mcp_server.py",
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/session.py",
+        "src/octop_browser/record/daemon.py"
+      ],
+      "dependsOn": [
+        "contracts/api-reference.md",
+        "integrations/index.md"
+      ],
+      "usedBy": [
+        "integrations/downstream/chromium-cdp.md",
+        "integrations/downstream/record-daemon.md",
+        "integrations/downstream/playwright-installer.md"
+      ]
+    },
+    {
+      "page": "integrations/downstream/chromium-cdp.md",
+      "sourcePaths": [
+        "src/octop_browser/cdp/client.py",
+        "src/octop_browser/cdp/launcher.py",
+        "src/octop_browser/actions/interact.py",
+        "src/octop_browser/actions/capture.py"
+      ],
+      "dependsOn": [
+        "integrations/index.md",
+        "integrations/topology-and-mapping.md"
+      ],
+      "usedBy": []
+    },
+    {
+      "page": "integrations/downstream/record-daemon.md",
+      "sourcePaths": [
+        "src/octop_browser/record/daemon.py",
+        "src/octop_browser/cli.py",
+        "src/octop_browser/mcp_server.py"
+      ],
+      "dependsOn": [
+        "integrations/index.md",
+        "integrations/topology-and-mapping.md"
+      ],
+      "usedBy": []
+    },
+    {
+      "page": "integrations/downstream/playwright-installer.md",
+      "sourcePaths": [
+        "src/octop_browser/install.py",
+        "src/octop_browser/playwright_download.py",
+        "src/octop_browser/cdp/launcher.py"
+      ],
+      "dependsOn": [
+        "integrations/index.md",
+        "integrations/topology-and-mapping.md"
+      ],
+      "usedBy": []
+    },
+    {
+      "page": "integrations/downstream/system-package-managers.md",
+      "sourcePaths": [
+        "src/octop_browser/linux_deps.py",
+        "src/octop_browser/cdp/launch_prep.py",
+        "src/octop_browser/install.py"
+      ],
+      "dependsOn": [
+        "integrations/index.md",
+        "architecture/data-and-adapter.md"
+      ],
+      "usedBy": []
+    },
+    {
+      "page": "business/index.md",
+      "sourcePaths": [
+        "src/octop_browser/session.py",
+        "src/octop_browser/record/recorder.py",
+        "src/octop_browser/record/replay.py",
+        "src/octop_browser/install.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/business-architecture.md"
+      ],
+      "usedBy": [
+        "business/domain-models/index.md",
+        "contracts/api-reference.md"
+      ]
+    },
+    {
+      "page": "business/browser-action-flow.md",
+      "sourcePaths": [
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/session.py",
+        "src/octop_browser/actions/navigate.py",
+        "src/octop_browser/hooks.py",
+        "src/octop_browser/mode.py"
+      ],
+      "dependsOn": [
+        "business/index.md",
+        "contracts/api-reference.md"
+      ],
+      "usedBy": [
+        "integrations/downstream/chromium-cdp.md",
+        "business/domain-models/tool-result-and-settings.md"
+      ]
+    },
+    {
+      "page": "business/record-capture-flow.md",
+      "sourcePaths": [
+        "src/octop_browser/record/recorder.py",
+        "src/octop_browser/record/daemon.py",
+        "src/octop_browser/record/privacy.py",
+        "src/octop_browser/record/store.py",
+        "src/octop_browser/cli.py"
+      ],
+      "dependsOn": [
+        "business/index.md",
+        "contracts/api/cli-commands.md"
+      ],
+      "usedBy": [
+        "business/semantic-steps-flow.md",
+        "integrations/downstream/record-daemon.md"
+      ]
+    },
+    {
+      "page": "business/semantic-steps-flow.md",
+      "sourcePaths": [
+        "src/octop_browser/record/semantic.py",
+        "src/octop_browser/record/skill_generator.py",
+        "src/octop_browser/record/url_filter.py",
+        "src/octop_browser/record/store.py"
+      ],
+      "dependsOn": [
+        "business/record-capture-flow.md",
+        "architecture/record-engine.md"
+      ],
+      "usedBy": [
+        "business/replay-flow.md",
+        "business/domain-models/recording-artifacts.md"
+      ]
+    },
+    {
+      "page": "business/replay-flow.md",
+      "sourcePaths": [
+        "src/octop_browser/record/replay.py",
+        "src/octop_browser/record/matcher.py",
+        "src/octop_browser/record/store.py",
+        "src/octop_browser/cli.py"
+      ],
+      "dependsOn": [
+        "business/semantic-steps-flow.md",
+        "contracts/api/cli-commands.md"
+      ],
+      "usedBy": [
+        "business/domain-models/recording-artifacts.md",
+        "operations/runbook-and-observability.md"
+      ]
+    },
+    {
+      "page": "business/chromium-install-flow.md",
+      "sourcePaths": [
+        "src/octop_browser/install.py",
+        "src/octop_browser/playwright_download.py",
+        "src/octop_browser/linux_deps.py",
+        "src/octop_browser/cdp/launch_prep.py"
+      ],
+      "dependsOn": [
+        "business/index.md",
+        "contracts/configuration.md"
+      ],
+      "usedBy": [
+        "integrations/downstream/playwright-installer.md",
+        "operations/pitfalls-and-adr.md"
+      ]
+    },
+    {
+      "page": "business/domain-models/index.md",
+      "sourcePaths": [
+        "src/octop_browser/models.py",
+        "src/octop_browser/record/models.py",
+        "src/octop_browser/settings.py",
+        "src/octop_browser/profile.py"
+      ],
+      "dependsOn": [
+        "business/index.md",
+        "overview/glossary.md"
+      ],
+      "usedBy": [
+        "architecture/index.md",
+        "contracts/configuration.md"
+      ]
+    },
+    {
+      "page": "business/domain-models/recording-artifacts.md",
+      "sourcePaths": [
+        "src/octop_browser/record/models.py",
+        "src/octop_browser/record/store.py",
+        "src/octop_browser/record/semantic.py"
+      ],
+      "dependsOn": [
+        "business/domain-models/index.md",
+        "business/record-capture-flow.md"
+      ],
+      "usedBy": [
+        "architecture/record-engine.md",
+        "business/replay-flow.md"
+      ]
+    },
+    {
+      "page": "business/domain-models/tool-result-and-settings.md",
+      "sourcePaths": [
+        "src/octop_browser/models.py",
+        "src/octop_browser/settings.py",
+        "src/octop_browser/profile.py",
+        "src/octop_browser/record/settings.py",
+        "src/octop_browser/hooks.py"
+      ],
+      "dependsOn": [
+        "business/domain-models/index.md",
+        "business/browser-action-flow.md"
+      ],
+      "usedBy": [
+        "contracts/configuration.md",
+        "architecture/core-engine.md"
+      ]
+    },
+    {
+      "page": "contracts/api-reference.md",
+      "sourcePaths": [
+        "src/octop_browser/mcp_server.py",
+        "src/octop_browser/cli.py",
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/__init__.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/system-architecture.md"
+      ],
+      "usedBy": [
+        "integrations/topology-and-mapping.md",
+        "contracts/error-codes.md"
+      ]
+    },
+    {
+      "page": "contracts/api/mcp-tools.md",
+      "sourcePaths": [
+        "src/octop_browser/mcp_server.py",
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/record/daemon.py"
+      ],
+      "dependsOn": [
+        "contracts/api-reference.md",
+        "architecture/api-service.md"
+      ],
+      "usedBy": [
+        "contracts/error-codes.md",
+        "integrations/downstream/record-daemon.md"
+      ]
+    },
+    {
+      "page": "contracts/api/cli-commands.md",
+      "sourcePaths": [
+        "src/octop_browser/cli.py",
+        "src/octop_browser/tool_interface.py"
+      ],
+      "dependsOn": [
+        "contracts/api-reference.md",
+        "architecture/ui-and-cli.md"
+      ],
+      "usedBy": [
+        "contracts/error-codes.md",
+        "integrations/topology-and-mapping.md"
+      ]
+    },
+    {
+      "page": "contracts/api/python-api.md",
+      "sourcePaths": [
+        "src/octop_browser/__init__.py",
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/session.py",
+        "src/octop_browser/models.py"
+      ],
+      "dependsOn": [
+        "contracts/api-reference.md",
+        "architecture/api-service.md"
+      ],
+      "usedBy": [
+        "business/domain-models/tool-result-and-settings.md",
+        "operations/dev-and-test.md"
+      ]
+    },
+    {
+      "page": "contracts/error-codes.md",
+      "sourcePaths": [
+        "src/octop_browser/cdp/client.py",
+        "src/octop_browser/actions/interact.py",
+        "src/octop_browser/record/daemon.py",
+        "src/octop_browser/tool_interface.py",
+        "src/octop_browser/record/replay.py",
+        "src/octop_browser/mcp_server.py"
+      ],
+      "dependsOn": [
+        "contracts/api-reference.md",
+        "integrations/index.md"
+      ],
+      "usedBy": [
+        "operations/runbook-and-observability.md"
+      ]
+    },
+    {
+      "page": "contracts/configuration.md",
+      "sourcePaths": [
+        "src/octop_browser/settings.py",
+        "src/octop_browser/record/settings.py",
+        "src/octop_browser/cdp/launcher.py",
+        "src/octop_browser/cdp/launch_prep.py",
+        "src/octop_browser/mcp_server.py",
+        "src/octop_browser/install.py",
+        "src/octop_browser/playwright_download.py",
+        "src/octop_browser/mode.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/system-architecture.md"
+      ],
+      "usedBy": [
+        "operations/deployment-and-runtime.md",
+        "business/chromium-install-flow.md"
+      ]
+    },
+    {
+      "page": "operations/dev-and-test.md",
+      "sourcePaths": [
+        "Makefile",
+        "pyproject.toml",
+        "tests/unit/conftest.py",
+        "tests/integration/conftest.py",
+        ".github/workflows/ci.yml",
+        ".githooks/pre-commit"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "contracts/configuration.md"
+      ],
+      "usedBy": [
+        "operations/runbook-and-observability.md"
+      ]
+    },
+    {
+      "page": "operations/deployment-and-runtime.md",
+      "sourcePaths": [
+        "pyproject.toml",
+        "Makefile",
+        ".github/workflows/release.yml",
+        "src/octop_browser/settings.py",
+        "src/octop_browser/record/settings.py",
+        "src/octop_browser/cdp/launcher.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "contracts/configuration.md"
+      ],
+      "usedBy": [
+        "operations/runbook-and-observability.md",
+        "operations/boundary.md"
+      ]
+    },
+    {
+      "page": "operations/runbook-and-observability.md",
+      "sourcePaths": [
+        "src/octop_browser/record/store.py",
+        "src/octop_browser/record/replay.py",
+        "src/octop_browser/record/daemon.py",
+        "src/octop_browser/cdp/launcher.py",
+        "src/octop_browser/install.py",
+        "src/octop_browser/session.py"
+      ],
+      "dependsOn": [
+        "contracts/error-codes.md",
+        "operations/dev-and-test.md"
+      ],
+      "usedBy": [
+        "operations/boundary.md"
+      ]
+    },
+    {
+      "page": "operations/pitfalls-and-adr.md",
+      "sourcePaths": [
+        "pyproject.toml",
+        "src/octop_browser/cdp/client.py",
+        "src/octop_browser/cdp/launcher.py",
+        "src/octop_browser/settings.py",
+        "src/octop_browser/profile.py",
+        "src/octop_browser/record/recorder.py",
+        "src/octop_browser/record/store.py"
+      ],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/system-architecture.md"
+      ],
+      "usedBy": [
+        "operations/boundary.md",
+        "architecture/module-dep-matrix.md"
+      ]
+    },
+    {
+      "page": "operations/boundary.md",
+      "sourcePaths": [],
+      "dependsOn": [
+        "INDEX.md",
+        "overview/system-architecture.md"
+      ],
+      "usedBy": [
+        "operations/runbook-and-observability.md"
+      ]
+    }
+  ],
+  "externalPages": [
+    "apis/index.md",
+    "apis/_template.md",
+    "devops/env.md",
+    "devops/test-env-deploy.md",
+    "integration_test/integration_test.md",
+    "sqls/README.md",
+    "unittest/unittest.md"
+  ],
+  "externalPageExclusions": "wally-init / SOP 既有权威文档（apis/、sqls/、unittest/、integration_test/、devops/）：按 Mode B 本地增量范围约定，仅在 INDEX.md 链接引用，不复制正文、不强加生成页 YAML 头，故不计入 pageCount 与 pageOrder；仓库根级 ARCHITECTURE.md、CODEBUDDY.md、README.md、README_CN.md 亦属外部权威页。",
+  "verification": {
+    "passed": true,
+    "unresolvedRefs": 0,
+    "truncatedPages": 0,
+    "duplicatePairs": 0,
+    "externalPageCount": 7,
+    "gates": {
+      "G1_header_human_and_meta": "PASS",
+      "G2_coverage_and_contracts": "PASS",
+      "G3_closure_and_anchoring": "PASS",
+      "G4_depth_dedup_and_lang": "PASS",
+      "G5_mermaid_safety": "PASS"
+    }
+  }
+}
