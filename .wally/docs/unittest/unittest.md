@@ -54,14 +54,20 @@ test -f <产物路径> && echo "extra OK" || echo "需要构建"
 
 ### 2. 分步安装（仅在上面检查失败时执行）
 
+> 安装步骤供有环境准备授权的人员执行。SOP 初始化只记录项目认可的工具来源和安装步骤，并对照仓库配置核实命令。
+
 #### Step 1: 安装 pyenv
 
 ```bash
 # macOS
 brew install pyenv
 
-# Linux
-curl https://pyenv.run | bash
+# Linux：用发行版软件包安装。不要用 curl、wget 把远程安装脚本交给 shell 执行。
+# Debian / Ubuntu
+sudo apt-get update && sudo apt-get install -y pyenv
+# Fedora / RHEL
+sudo dnf install -y pyenv
+# 软件包不可用时，改用本机已有解释器或仓库自带安装脚本，仍不下载远程安装脚本。
 
 # 写入 shell 配置（仅首次）
 export PYENV_ROOT="$HOME/.pyenv"
@@ -145,7 +151,7 @@ venv/bin/python -m pip install -r requirements.txt
 
 ### 5. 用例设计自检清单
 
-> 详见 任务绑定版本的 `plans-template/03-implement.md` 的 TDD、用例与覆盖率门禁章节。
+> 详见 `.wally/templates/03-implement.md` 的 TDD、用例与覆盖率门禁章节。
 
 #### 5.1 失败触发副作用型需求测试模式
 
@@ -237,4 +243,4 @@ venv/bin/python -m pip install -r requirements.txt
 - CI 中跑测试必须**与本地命令一致**（仅可加 `--junitxml` / `--cov-report` 等输出参数）
 - 失败必须阻塞合入
 - 增量覆盖率按本次新增或修改的生产代码计算，并执行 `03-implement.md` 的分类门禁：普通业务代码行/分支 ≥80%/70%，核心业务逻辑 ≥90%/80%，高风险基础设施 ≥90%/85%；Glue / Adapter / 简单 CRUD 行覆盖率 70%～80% 且放宽需说明；生成代码 / 声明式配置仅凭可验证证据排除
-- 覆盖率门禁失败必须阻塞 Deploy 和合入
+- 覆盖率门禁失败必须阻塞 Build 和合入

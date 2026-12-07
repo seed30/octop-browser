@@ -142,39 +142,46 @@ Agent publish: `.cursor/skills/publish` (`/publish <version>`). Never push direc
 <!-- wally-init:entry:start -->
 ## 先判断是否属于开发任务
 
-- 必须走开发 SOP：实现功能、修复缺陷、重构、性能优化，以及改变程序行为的接口、数据结构、配置、脚本、Agent 规则/Skill 等修改。开发需求中的方案、契约和配套文档也属于该任务；不能因为改动少或暂时只写文档而豁免。用户明确要求开始/继续 SOP 时按任务上下文执行。
-- 直接处理、不创建 SOP 任务：问题咨询、原理解释、只读分析/独立审阅、状态查询、与开发无关的对话，以及纯文档措辞整理，以及暂存/提交已有改动（git add / git commit）。先核对实际请求和 diff；提交操作本身不要求新建 SOP 任务，不因已有改动包含代码而倒补六阶段产物；仍须遵守已有开发任务的交付门禁、项目提交规范与用户授权。
-- 是否进入 SOP 取决于当前请求的工作性质，不取决于问句形式、文件扩展名、改动行数或当前分支是否已有任务。咨询过程中用户转而要求开发修改时，再进入开发 SOP；混有代码、运行配置、规则或行为变更时不套用纯文档豁免。已有开发任务的代码交付也不能通过改称“只做提交”绕过适用门禁；工具 Hook 对 Git 操作中立放行不代表门禁已完成或已获得 Commit/Push 授权。
+- **必须走 SOP**：实现功能、修复缺陷、重构、性能优化，以及改变程序行为的接口、配置、脚本、Agent 规则/Skill 修改（含配套方案与文档）。
+- **直接处理（不建 SOP）**：问题咨询、原理解释、只读分析/独立审阅、状态查询、纯文档措辞整理，以及暂存/提交已有改动（仍须遵守既有任务的门禁与授权）。
+- 是否走 SOP 取决于工作性质，不取决于问句形式或改动行数；咨询转为开发修改时再进入 SOP。
 
-## 开发任务的 SOP 启动检查
+## 开发任务启动检查
 
-确认属于开发任务后，任务简单、改动少、只加一个页面都不是跳过 SOP 的理由。读取本入口不代表已完成任务路由；在探索实现方案、编辑业务文件或执行变更命令前，必须完成：
+确认属于开发任务后，在探索方案或编辑业务文件前：
+1. 读取 `.wally/core/entry.md` 并运行 `python3 .wally/scripts/sop_context.py` 按当前分支定位任务（无任务时在非默认分支直接建任务，在 `main`/`master`/`HEAD` 自动 `git checkout -b <新分支>` 后运行 `create_task.py` 并进入 `01 Clarify`）。
+2. 首次工作说明报告：实际分支、任务目录、当前阶段与下一步。
+3. **按阶段自包含加载**：启动/恢复时读一次 `.wally/core/`；进入第 N 步后只读 `.wally/stages/0N-<stage>/` 下的 `README.md`、非空 `standard.md`、用户自定义 `*.md` 与 `skills/`，无需跨阶段串读。压缩上下文、切分支或委派子 Agent 后重新定位。
 
-1. 读取 `.wally/core/entry.md`，运行 `git branch --show-current`，按分支定位任务。无任务时先读 `.wally/profiles/project.md`，询问用户是否为本次 SOP 新切一条分支，等答复后再用 `.wally/scripts/create_task.py` 在选定分支上创建任务。不要猜测任务目录、套用其他任务，或把当前分支直接当成任务分支。
-2. 运行 `python3 .wally/scripts/sop_context.py`，读取它实际输出的任务 overview、版本规则、项目配置和当前阶段。输出缺文件、多任务匹配或其他错误时先修复；不能绕过并继续实现。
-3. 在首次工作说明中报告真实的分支、任务目录、规则版本和当前阶段；无任务时如实说明需要创建。不得未读取就声称已读取。
-4. 进入每个阶段前读取对应阶段文件与所需绑定规则，填写 Clarify 和 Plan 后再实现。压缩上下文、恢复会话、切换分支及委派子 Agent 后重新定位；委派时明确传入任务目录、规则版本和阶段，子 Agent 也执行本检查。
+## 六阶段闭环
 
-5. 知识库先读 `.wally/docs/INDEX.md`，按任务绑定版本的 `core/knowledge.md` 读取、更新和验收相关页。索引缺失时回查 Profile 的实际文档路径与源码，并记录缺口。
+- 01 Clarify: 澄清需求与验收条件，记录当前阶段和下一步。
+- 02 Plan: 制定方案与实施计划，写明设计依据。
+- 03 Implement: 编码实现，并在验证后做知识回写。
+- 04 Build: 构建产物并准备部署。
+- 05 IT: 做集成测试与验收验证，再进入评审。
+- 06 Commit: 审查证据后提交，并报告当前阶段与下一步。
+- 知识回写: 把已验证结论更新到 `.wally/docs/INDEX.md`，完成知识沉淀。
+- 阶段裁剪: 仅当 Build 或 IT 的 command 与 guide 都为空且 readiness 不是 pending 时才允许跳过；跳过原因必须写入 Review，不得把跳过当成通过。
+- 上下文恢复: 压缩上下文、切分支或委派后，重新读取 `.wally/core/entry.md` 按当前阶段续接。
 
-## 阶段与完成条件
+### 阶段依赖速查
 
-仅用于已确认属于开发工作的新任务；咨询与轻量文档操作不激活本流程，已有开发任务始终以其绑定版本为准，本概览不能替代历史任务契约。
+> 启动或恢复 SOP 时读一次 `.wally/core/`；进入任一阶段后，只加载该阶段目录（`.wally/stages/0N-xxx/` 下的非空规则与专属 `skills/`）及对应检查点。
 
-- 01 Clarify：目标、范围、成功判据、关键约束、未决业务问题。先读本规则版本中的 `clarify.md`；已有用户输入可直接整理与校验，不重复访谈。
-- 02 Plan：影响范围、调用链/状态机、数据及协议兼容性、UT 和 IT 设计、风险与回滚。
-- 03 Implement + UT + Docs：先遵守本任务快照 `_rules/rules/` 中的项目规则，再 Red → Green → Refactor → 增量覆盖率 → Docs → 增量 CR。适用门禁未通过不得 Deploy。
-- 04 Deploy：环境、基线、部署范围、生效验证、回滚。热更前保留缺陷基线。
-- 05 IT：按 Plan 执行，核验逐用例结果与总体门禁，完成缺陷 A/B。
-- 06 Review + Commit：复核变更后的证据、时间记录和遗留风险，完成外部系统/资源处置及提交准备，再按授权执行 Git。
+| 阶段 | 阶段目录（默认规则 + 项目规范 + 专属 Skill） | 工具 / 检查点 |
+|---|---|---|
+| 01 Clarify | `.wally/stages/01-clarify/` | `sop_context.py`、`create_task.py`、`date` |
+| 02 Plan | `.wally/stages/02-plan/` | `.wally/docs/INDEX.md`、`date` |
+| 03 Implement | `.wally/stages/03-implement/` | `sop_context.py --checkpoint implement`、UT/覆盖率 |
+| 04 Build | `.wally/stages/04-build/` | `sop_context.py --checkpoint build`、`config.json`（可选 `wally-open-cli`） |
+| 05 IT | `.wally/stages/05-it/` | `sop_context.py --checkpoint it`、`config.json`（可选 `wally-open-cli`） |
+| 06 Commit | `.wally/stages/06-commit/` | `token_report.py`、`git`、`date` |
 
-新任务始终保留 01–06 六阶段。 显式标记 `readiness: pending` 的方法即使有 guide/command 也不完整，标记 BLOCKED 并按 `gaps` 向用户询问补齐，不能自动跳过；只有 ready 方法（或未带 readiness 的旧配置）按下述 command/guide 规则判断，ready 不等于执行通过。每次进入 Deploy/IT 前读取本任务 `execution.json`：对应 command 与 guide 都为空时自动跳过，不准备环境、不调用工具；使用创建任务时已生成的 SKIPPED 记录与零耗时行。配置了任一方法则按客户实际命令/指南执行，缺环境、权限、工具或执行失败均不得伪装成未配置而跳过。跳过不是通过，必须在 Review 说明未完成部署/集成验证；其他适用门禁继续执行。历史任务按自己的绑定版本恢复，不因新规则改写。
+- 开始 Implement / Build / IT 前若仓库存在 `.wally/scripts/sop_context.py` 则运行对应 `--checkpoint`；仅当脚本实际返回退出码 `3` 时等待用户确认，在回复正文原样展示原因与脚本输出的 12 位十六进制口令 `CONFIRM SOP <12位hex>` 并等待用户明确回复（不得自行确认、修改 `.wally/local/sop-confirmations.json`，**无脚本或未返回退出码 `3` 时严禁自行编造如 `CONFIRM SOP 3` 的口令**）。
+- Build / IT 仅在 `.wally/config.json` 中对应 `command` 与 `guide` 均为空且非 `readiness: pending` 时自动 `SKIPPED`。用户明确允许跳过已配置但受阻的 Build / IT 时，改为 `[SKIPPED: user authorized; not verified]`，不得继续标 BLOCKED，也不得写成未配置。跳过不等于通过，必须在 Review 中披露。
 
-在开始 Implement、Deploy、IT 的实际操作前，分别运行 `python3 .wally/scripts/sop_context.py --checkpoint implement`、`--checkpoint deploy`、`--checkpoint it`。Clarify/Plan 未记录完成或仍为空模板，以及用户准备执行未配置方法的 Deploy/IT 时，必须先展示缺失项、拟执行操作和影响，等待用户确认后才继续。默认自动跳过未配置的 Deploy/IT 不需要确认；确认例外也不提供执行方法，仍须取得真实命令/指南，不能猜测。
+## 客户端目录软链
 
-检查点退出码 3 表示等待确认。使用提问工具或对话清楚展示原因与 `CONFIRM SOP <编号>`；用户需在聊天中明确发送该文本，输入 Hook 才会记录确认。Agent 不得自行发送确认、修改 `.wally/local/sop-confirmations.json`、伪造产物或反复重试。拒绝、无回复、无效或过期编号均不视为确认。同任务/阶段且相关材料未变时不重复询问；分支、任务、阶段、绑定规则或相关材料变化后重新检查。缺少输入 Hook 的环境只能保留等待状态或先补齐前置材料，不能声称自动确认。
-
-确认允许带缺项继续当前阶段，须在 overview 记录实际用户授权、缺失证据和未验证范围；不自动勾选前置阶段，不把 SKIPPED/未验证改为通过，不免除其他适用验收。质量要求由阶段检查与 Review 持续核验。普通工具操作不因 SOP 白名单或上下文错误被强制拒绝；Shell/MCP 不做全面拦截，阶段检查点由 Agent 主动调用，已有客户端权限和用户授权继续生效。
-
-Hook 负责加载上下文，并仅对已识别业务编辑触发上述两类确认；普通 Shell、Git、date 等不做 SOP 白名单拦截。实现/部署/IT 前必须主动运行对应 `--checkpoint`，等待明确用户确认或补齐前置条件后继续。确认只允许带已披露缺项继续，不能把未验证阶段记为完成。Hook 未启用、不支持或未受信任时保留指令约束，不声称强制覆盖。已有客户端权限、用户约束与授权边界继续生效。
+受管客户端配置位于 `.wally/.{codex,cursor,codebuddy,claude,windsurf,github,agent}`；若仓库根缺少当前客户端目录，创建指向 `.wally/.<client>` 的相对软链（Copilot 仅软链缺失文件），不覆盖已有用户文件。Hook 仅对已识别业务编辑触发 SOP 确认，普通 Shell/Git 不拦截；已有客户端权限与用户授权边界继续生效。
 <!-- wally-init:entry:end -->

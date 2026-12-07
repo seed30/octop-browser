@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Create a task bound to immutable SOP rules and a project policy snapshot."""
+"""Create a task using the self-contained six-stage `.wally/` layout."""
 import argparse
 from datetime import datetime
 import json
 from pathlib import Path
 import re
+import runpy
 import tempfile
+
+
+def stage_contract():
+    """Load the portable sibling without relying on the caller's import path."""
+    return runpy.run_path(str(Path(__file__).with_name("stage_standards.py")))
 
 
 def is_relative_to(path, root):
@@ -23,25 +29,49 @@ def method_configured(method):
             any(str(method.get(key) or "").strip() for key in ("command", "guide")))
 
 
-def execution_config(root):
-    """Read customer-owned execution methods; do not execute or infer them."""
-    path = Path(root) / ".wally/config.json"
-    if not is_relative_to(path.resolve(), Path(root).resolve()):
+def execution_config(root, config_file=None):
+    """Read customer-owned execution methods; normalize legacy `deploy` key to `build`."""
+    path = Path(config_file) if config_file else Path(root) / ".wally/config.json"
+    if not config_file and not is_relative_to(path.resolve(), Path(root).resolve()):
         raise ValueError("execution configuration escapes repository")
     if path.is_symlink() and not path.exists():
         raise ValueError("broken execution configuration link")
     if path.exists():
         config = json.loads(path.read_text(encoding="utf-8"))
     else:
-        config = {"schema": 1,
-                  "deploy": {"command": "", "guide": "", "verify": "", "rollback": ""},
-                  "it": {"command": "", "guide": "", "success_criteria": ""}}
+        config = {
+            "schema": 1,
+            "build": {"command": "", "guide": "", "verify": "", "rollback": ""},
+            "it": {"command": "", "guide": "", "success_criteria": ""},
+        }
     if not isinstance(config, dict) or config.get("schema") != 1:
         raise ValueError("invalid execution configuration schema")
-    for phase in ("deploy", "it"):
-        method = config.get(phase, {})
-        if not isinstance(method, dict) or any(not isinstance(method.get(key, ""), str)
-                                              for key in ("command", "guide", "verify", "rollback", "success_criteria")):
+    if "build" not in config and isinstance(config.get("deploy"), dict):
+        config = dict(config)
+        config["build"] = config.pop("deploy")
+    if not config_file:
+        stage_config = stage_contract()["load"](root, config)
+        if stage_config is not None:
+            config = stage_config["execution_config"]
+            if "build" not in config and isinstance(config.get("deploy"), dict):
+                config["build"] = config.pop("deploy")
+    top_readiness = config.get("readiness")
+    if top_readiness not in (None, "pending", "ready"):
+        raise ValueError("invalid top-level execution readiness")
+    top_gaps = config.get("gaps")
+    if top_gaps is not None and (not isinstance(top_gaps, list) or any(not isinstance(item, str) for item in top_gaps)):
+        raise ValueError("invalid top-level execution gaps")
+    for phase in ("build", "it"):
+        raw_method = config.get(phase, {})
+        if not isinstance(raw_method, dict):
+            raise ValueError("invalid execution method: " + phase)
+        method = dict(raw_method)
+        if method.get("readiness") is None and top_readiness == "pending":
+            method["readiness"] = "pending"
+        if "gaps" not in method and method.get("readiness") == "pending" and top_gaps:
+            method["gaps"] = list(top_gaps)
+        if any(not isinstance(method.get(key, ""), str)
+               for key in ("command", "guide", "verify", "rollback", "success_criteria")):
             raise ValueError("invalid execution method: " + phase)
         if method.get("readiness") not in (None, "pending", "ready"):
             raise ValueError("invalid execution readiness: " + phase)
@@ -50,28 +80,11 @@ def execution_config(root):
             raise ValueError("invalid execution gaps: " + phase)
         if method.get("readiness") == "ready" and not method_configured(method):
             raise ValueError("ready execution method requires a command or guide: " + phase)
+        config[phase] = method
     return config
 
 
-def snapshot_project_rules(root, inside, files, profile):
-    """Pin `.wally/rules` into the task so later edits do not change Implement."""
-    rules_dir = root / ".wally/rules"
-    if not rules_dir.exists():
-        return profile
-    if rules_dir.is_symlink() or not rules_dir.is_dir():
-        raise ValueError("refusing to snapshot a rules symlink: .wally/rules")
-    inside(".wally/rules")
-    for path in sorted(rules_dir.rglob("*")):
-        rel = path.relative_to(rules_dir).as_posix()
-        if path.is_symlink():
-            raise ValueError("refusing to snapshot a rules symlink: .wally/rules/" + rel)
-        if not path.is_file():
-            continue
-        files["_rules/rules/" + rel] = inside(".wally/rules/" + rel).read_text(encoding="utf-8")
-    return profile.replace(".wally/rules", "./_rules/rules")
-
-
-def templates(directory, steps, rule_root):
+def templates(directory, steps, rule_root=".wally"):
     if steps != 6:
         raise ValueError("new task templates must retain all six phases")
     result = {}
@@ -84,7 +97,7 @@ def templates(directory, steps, rule_root):
     return result
 
 
-def create(root, name, branch):
+def create(root, name, branch, config_file=None):
     root = Path(root).resolve()
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}_[\w.-]+", name) or name.endswith("."):
         raise ValueError("task name must be YYYY-MM-DD_title without path separators")
@@ -98,50 +111,73 @@ def create(root, name, branch):
             raise ValueError("path escapes repository: " + str(rel))
         return path
 
-    state = json.loads(inside(".wally/install-state.json").read_text())
+    state = json.loads(inside(".wally/install-state.json").read_text(encoding="utf-8"))
     if state.get("translation_sources"):
         raise ValueError("finish pending project translations before creating a new task")
     if state.get("schema") != 2 or state.get("steps") != 6:
         raise ValueError("upgrade SOP initialization before creating six-phase tasks")
-    revision = state["revision"]
-    if not re.fullmatch(r"[0-9a-f]{16}", revision):
-        raise ValueError("invalid SOP revision")
-    rule_root = ".wally/versions/" + revision
-    for filename in ("workflow.md", "gates.md", "interaction.md", "clarify.md"):
-        if not inside(rule_root + "/core/" + filename).is_file():
-            raise ValueError("missing bound SOP rule: " + filename)
+    for required in (".wally/core/entry.md", ".wally/core/workflow.md", ".wally/project.md",
+                     ".wally/stages/01-clarify/README.md"):
+        if not inside(required).is_file():
+            raise ValueError("missing required SOP file: " + required)
     task = inside(".wally/plans/" + name)
     if task.exists():
         raise ValueError("task already exists: " + name)
     for overview in task.parent.glob("*/00-overview.md"):
         if overview.parent.name == "_template":
             continue
-        # Read only the discovery key, not historical design or evidence.
-        match = re.search(r"(?m)^\|\s*(?:Branch|\u5206\u652f)\s*\|\s*`?([^|`\n]+)`?\s*\|", inside(overview.relative_to(root)).read_text())
+        match = re.search(
+            r"(?m)^\|\s*(?:Branch|\u5206\u652f)\s*\|\s*`?([^|`\n]+)`?\s*\|",
+            inside(overview.relative_to(root)).read_text(encoding="utf-8"),
+        )
         if match and match.group(1).strip() == branch:
             raise ValueError("branch already belongs to task: " + overview.parent.name)
-    files = templates(inside(rule_root + "/plans-template"), state["steps"], rule_root)
+    template_dir = inside(".wally/templates")
+    if not (template_dir / "00-overview.md").is_file():
+        raise ValueError("missing task template: .wally/templates/00-overview.md")
+    files = templates(template_dir, state["steps"], ".wally")
     if "00-overview.md" not in files:
-        raise ValueError("missing bound overview template")
-    profile = inside(".wally/profiles/project.md").read_text()
-    # Pin local project contract files as well as the SOP release.
-    for name_ in ("review.md", "commit.md"):
-        path = inside(".wally/" + name_)
-        if path.is_file():
-            files["_rules/" + name_] = path.read_text()
-            profile = profile.replace(".wally/" + name_, "./_rules/" + name_)
-    profile = snapshot_project_rules(root, inside, files, profile)
+        raise ValueError("missing overview template")
     language = state.get("language", "zh")
-    label, unit = ("Workflow: ", " steps") if language == "en" else ("\u6d41\u7a0b\uff1a", " \u6b65")
-    profile = re.sub(r"(?m)^- " + re.escape(label) + r".*$", "- " + label + str(state["steps"]) + unit, profile)
-    files["profile.md"] = profile
     overview = files["00-overview.md"].replace("[YYYY-MM-DD] <Task title>", name).replace("[YYYY-MM-DD] <\u4efb\u52a1\u6807\u9898>", name)
     overview = overview.replace("`feature/xxx`", "`" + branch + "`").replace("| Created | YYYY-MM-DD |", "| Created | " + name[:10] + " |")
     overview = overview.replace("| \u521b\u5efa\u65e5\u671f | YYYY-MM-DD |", "| \u521b\u5efa\u65e5\u671f | " + name[:10] + " |")
-    config = execution_config(root)
+    config = execution_config(root, config_file)
     files["execution.json"] = json.dumps(config, ensure_ascii=False, indent=2) + "\n"
     decided_at = datetime.now().astimezone().isoformat(sep=" ", timespec="seconds")
-    for number, phase, title in (("04", "deploy", "Deploy"), ("05", "it", "IT")):
+    design_doc = inside(".wally/plans/design.md")
+    has_design_md = design_doc.is_file()
+    if has_design_md:
+        overview = overview.replace("- [ ] 01. Clarify", "- [x] 01. Clarify [SKIPPED: design.md]")
+        overview = overview.replace("- \u6b65\u9aa4\uff1a01. Clarify", "- \u6b65\u9aa4\uff1a02. Plan")
+        overview = overview.replace("- \u6587\u4ef6\uff1a[01-clarify.md](./01-clarify.md)", "- \u6587\u4ef6\uff1a[02-plan.md](./02-plan.md)")
+        overview = overview.replace("- Phase: 01. Clarify", "- Phase: 02. Plan")
+        overview = overview.replace("- File: [01-clarify.md](./01-clarify.md)", "- File: [02-plan.md](./02-plan.md)")
+        overview = re.sub(
+            r"(?m)^\| 01 \| Clarify \|.*$",
+            "| 01 | Clarify | " + decided_at + " | " + decided_at
+            + " | 0s | 0 | SKIPPED: design.md (../design.md) |",
+            overview,
+        )
+        if "01-clarify.md" in files:
+            clarify_header = "Design handoff status" if language == "en" else "\u534f\u540c\u8bbe\u8ba1\u627f\u63a5\u72b6\u6001"
+            clarify_reason = (
+                "Detected `.wally/plans/design.md`; upstream multi-repo clarification is distilled in `../design.md`. "
+                "Task enters `02 Plan` directly. Delete `.wally/plans/design.md` before `git commit` in `06 Commit`."
+                if language == "en"
+                else "\u68c0\u6d4b\u5230 `.wally/plans/design.md`\uff0c\u9700\u6c42\u6f84\u6e05\u5df2\u5728\u4e0a\u6e38\u591a\u4ed3\u534f\u540c\u5b8c\u6210\u5e76\u6c89\u6dc0\u4e8e `../design.md`\uff0c"
+                "\u672c\u4efb\u52a1\u76f4\u63a5\u8fdb\u5165 `02 Plan` \u9636\u6bb5\u3002\u6700\u7ec8\u5728 `06 Commit` \u63d0\u4ea4\u524d\u987b\u5220\u9664 `.wally/plans/design.md`\u3002"
+            )
+            clarify_note = (
+                "\n\n## " + clarify_header + "\n\n"
+                "- Status: SKIPPED (design.md)\n"
+                "- Source: `../design.md` (`.wally/plans/design.md`)\n"
+                "- Decision time: " + decided_at + "\n"
+                "- Reason: " + clarify_reason + "\n"
+            )
+            heading, body = files["01-clarify.md"].split("\n", 1)
+            files["01-clarify.md"] = heading + clarify_note + "\n" + body
+    for number, phase, title, filename in (("04", "build", "Build", "04-build.md"), ("05", "it", "IT", "05-it.md")):
         method = config.get(phase, {})
         configured = method_configured(method)
         status = "BLOCKED" if method.get("readiness") == "pending" else ("PENDING" if configured else "SKIPPED")
@@ -152,11 +188,15 @@ def create(root, name, branch):
                       if configured else "\u5ba2\u6237\u672a\u914d\u7f6e\u6267\u884c\u65b9\u6cd5\uff0c\u81ea\u52a8\u8df3\u8fc7\uff1b\u672a\u6267\u884c\u6216\u9a8c\u8bc1\u3002")
         if method.get("readiness") == "pending":
             reason = "Required execution setup is incomplete; request missing information from the user."
-        header = ("Execution status" if language == "en" else "\u6267\u884c\u72b6\u6001")
+        header = "Execution status" if language == "en" else "\u6267\u884c\u72b6\u6001"
         annotation = ("\n\n## " + header + "\n\n- Status: " + status + "\n- Reason: " + reason +
                       "\n- Configuration snapshot: `./execution.json` → `" + phase + "`\n")
         if method.get("readiness") == "pending":
-            annotation += "- Setup pending; request missing information from the user: " + "; ".join(method.get("gaps", [])) + "\n"
+            annotation += (
+                "- Setup pending; request missing information from the user: "
+                + "; ".join(method.get("gaps", []))
+                + "\n"
+            )
         if not configured and method.get("readiness") != "pending":
             annotation += "- Skip decision at task creation: " + decided_at + "\n"
             overview = overview.replace("- [ ] " + number + ". " + title,
@@ -164,11 +204,10 @@ def create(root, name, branch):
             overview = re.sub(r"(?m)^\| " + number + r" \| " + title + r" \|.*$",
                               "| " + number + " | " + title + " | " + decided_at + " | " + decided_at +
                               " | 0s | 0 | SKIPPED: not configured; decision time, not execution |", overview)
-        filename = number + ("-deploy.md" if phase == "deploy" else "-it.md")
-        heading, body = files[filename].split("\n", 1)
-        files[filename] = heading + annotation + "\n" + body
+        if filename in files:
+            heading, body = files[filename].split("\n", 1)
+            files[filename] = heading + annotation + "\n" + body
     files["00-overview.md"] = overview
-    # Prepare all data before creating the task directory. Rename exposes it as one unit.
     task.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".new-task-", dir=task.parent) as staging:
         staged = Path(staging) / name
@@ -180,7 +219,9 @@ def create(root, name, branch):
         if task.exists():
             raise ValueError("task appeared while preparing: " + name)
         staged.rename(task)
-    print("Created " + str(task) + " (SOP 2.0 / " + revision + ")")
+    print("Created " + str(task))
+    if has_design_md:
+        print("Detected .wally/plans/design.md; skipped 01 Clarify and starting at 02 Plan.")
     return task
 
 
@@ -189,9 +230,10 @@ def main():
     parser.add_argument("name")
     parser.add_argument("--branch", required=True)
     parser.add_argument("--repo-root", default=".")
+    parser.add_argument("--config-file", help="Explicit execution-method snapshot for this new task")
     args = parser.parse_args()
     try:
-        create(args.repo_root, args.name, args.branch)
+        create(args.repo_root, args.name, args.branch, args.config_file)
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, "[ERROR] " + str(error) + "\n")
 
